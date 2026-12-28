@@ -2594,6 +2594,160 @@
     }
     init();
   </script>
+<script>
+
+/* Add-on: on-device models + start screen. Load AFTER the app's main <script>. */
+(() => {
+  const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/+esm";
+  const MODELS = [ // id, label, note (sizes approximate)
+    ["Qwen3-0.6B-q4f16_1-MLC", "Qwen3 0.6B", "400 MB · Low"],
+    ["Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5 1.5B", "1 GB · Medium"],
+    ["Llama-3.2-1B-Instruct-q4f16_1-MLC", "Llama 3.2 1B", "700 MB · Low"],
+    ["Qwen3-4B-q4f16_1-MLC", "Qwen3 4B", "2.3 GB · High"]
+  ];
+  const LIST_KEY = "vai-local-models";
+  let have = [];
+  try { have = JSON.parse(store.getItem(LIST_KEY)) || []; } catch { }
+  const keep = () => store.setItem(LIST_KEY, JSON.stringify(have));
+
+  // not enumerable, so key detection never sends a key to it
+  Object.defineProperty(PROVIDERS, "local", { value: { name: "On this device", base: "local", kind: "local", fallback: have } });
+  ["key-prov", "set-prov"].forEach(id => $(id).add(new Option("On this device", "local")));
+
+  const css = document.createElement("style");
+  css.textContent = `.chat-empty{height:auto;min-height:100%;padding:24px 16px}
+  #emptyReady{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+  .home{width:100%;max-width:560px}.home h4{font-size:13px;margin:22px 0 8px}
+  .home .m-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border)}
+  .home .m-info{flex:1;min-width:0}.home small{display:block;color:var(--text-2);font-size:12px}
+  .home progress{width:100%;height:5px;accent-color:var(--text)}.home .err{color:var(--danger-text);margin-top:8px}`;
+  document.head.appendChild(css);
+
+  const ready0 = document.createElement("div"); ready0.id = "emptyReady";
+  ready0.append(...$("chatEmpty").children);
+  const home = document.createElement("div"); home.className = "home";
+  $("chatEmpty").append(ready0, home);
+
+  let lib = null, engine = null, loaded = "", chain = Promise.resolve(), job = null, error = "";
+  const labelOf = id => (MODELS.find(m => m[0] === id) || [id, id])[1];
+  const queue = fn => { const r = chain.then(fn); chain = r.catch(() => { }); return r; };
+  const getLib = async () => lib || (lib = await import(WEBLLM_URL));
+
+  async function loadModel(id, onProgress) { // call inside queue()
+    if (loaded === id) return;
+    const gpu = navigator.gpu && await navigator.gpu.requestAdapter();
+    if (!gpu) throw new Error("WebGPU isn't available. Use a recent Chrome or Edge over https or localhost, or use an API key.");
+    await getLib();
+    const real = gpu.features.has("shader-f16") ? id : id.replace("q4f16", "q4f32");
+    if (!lib.prebuiltAppConfig.model_list.some(m => m.model_id === real)) throw new Error(labelOf(id) + " isn't available for this device. Try another model.");
+    engine = engine || new lib.MLCEngine();
+    engine.setInitProgressCallback(onProgress);
+    loaded = "";
+    await engine.reload(real);
+    loaded = id;
+  }
+
+  async function useLocal(id) {
+    const convo = activeConvo();
+    if (!convo || job) return;
+    job = { id, pct: 0, text: "Starting…" }; error = ""; renderHome();
+    try {
+      navigator.storage?.persist?.();
+      await queue(() => loadModel(id, r => { job.pct = r.progress || 0; job.text = r.text; renderHome(); }));
+      if (!have.includes(id)) { have.push(id); keep(); }
+      Object.assign(convo.conn, blankConn(), { provider: "local", model: id, modelsFor: "local" });
+      rememberConn(convo.conn);
+    } catch (e) { error = e.message || String(e); }
+    job = null; save(); renderAll();
+  }
+
+  async function removeLocal(id) {
+    if (job || busyIds.size || !confirm("Remove " + labelOf(id) + " from this device?")) return;
+    try {
+      await queue(async () => {
+        await getLib();
+        if (loaded === id) { await engine.unload(); loaded = ""; }
+        for (const v of [id, id.replace("q4f16", "q4f32")])
+          if (lib.prebuiltAppConfig.model_list.some(m => m.model_id === v)) await lib.deleteModelAllInfoInCache(v);
+      });
+    } catch (e) { error = "Couldn't remove it: " + e.message; return renderHome(); }
+    have.splice(have.indexOf(id), 1); keep();
+    state.saved = state.saved.filter(c => !(c.provider === "local" && c.model === id));
+    state.convos.forEach(c => { if (c.conn.provider === "local" && c.conn.model === id) c.conn = blankConn(); });
+    save(); renderAll();
+  }
+
+  function renderHome() {
+    const ok = ready(curConn()) && !job;
+    ready0.style.display = ok ? "flex" : "none";
+    home.style.display = ok ? "none" : "block";
+    if (ok) return;
+    const keys = state.saved.filter(c => c.provider !== "local" && ready(c));
+    home.innerHTML = `<h3>Choose an AI for this tab</h3><small>Run one on this device, or use your own API key.</small>
+      <h4>On this device</h4>` +
+      MODELS.map(([id, name, note]) => {
+        const got = have.includes(id), j = job && job.id === id ? job : null;
+        return `<div class="m-row"><div class="m-info">${name} · ${note}${j ? `<small>${esc(j.text)}</small>` : ""}${j ? `<progress value="${j.pct}"></progress>` : ""}</div>
+        ${got && !j ? `<button class="btn btn-ghost" data-rmm="${id}">Remove</button>` : ""}
+        <button class="btn ${got ? "btn-primary" : "btn-ghost"}" data-get="${id}" ${job ? "disabled" : ""}>${j ? "Loading" : got ? "Use" : "Download"}</button></div>`;
+      }).join("") +
+      `${error ? `<div class="err">${esc(error)}</div>` : ""}<h4>API key</h4>
+      <div class="chips">${keys.map(c => `<button class="chip" data-saved="${esc(connKey(c))}">${esc(aiName(c, providerOf(c)))} ${esc(maskKey(c.apiKey))}</button>`).join("")}</div>
+      <button class="btn btn-primary" data-paste="1">Paste an API key</button>`;
+  }
+
+  home.addEventListener("click", e => {
+    const d = e.target.closest("button")?.dataset; if (!d) return;
+    if (d.get) useLocal(d.get);
+    else if (d.rmm) removeLocal(d.rmm);
+    else if (d.paste) openKeyOverlay();
+    else if (d.saved) {
+      const x = state.saved.find(c => connKey(c) === d.saved);
+      if (x) { Object.assign(activeConvo().conn, cloneConn(x)); save(); renderAll(); }
+    }
+  });
+
+  // ---- hook into the app ----
+  const baseReady = ready, baseRender = renderMessages, baseFetch = fetchModels, baseAsk = askModel, baseOverlay = openKeyOverlay;
+  ready = c => providerOf(c)?.id === "local" ? !!c.model : baseReady(c);
+  fetchModels = async (p, k) => p?.id === "local" ? null : baseFetch(p, k);
+  renderMessages = () => { baseRender(); if (!activeConvo()?.msgs.length) renderHome(); };
+  openKeyOverlay = prev => { baseOverlay(prev); if (curConn().provider === "local") blockLoad("key", blankConn()); };
+
+  askModel = async convo => {
+    if (providerOf(convo.conn)?.id !== "local") return baseAsk(convo);
+    if (convo.msgs[convo.msgs.length - 1].imgs?.length) throw new Error("On-device models can't see images. Switch this chat to an API key.");
+    const id = convo.conn.model;
+    const history = convo.msgs.slice(-8).map(m => ({ role: m.role, content: textOf(m).slice(-6000) }));
+    const show = t => {
+      const el = state.activeId === convo.id && $("chatInner").lastElementChild;
+      if (el) { el.querySelector(".msg-content").textContent = t; $("chatContainer").scrollTop = $("chatContainer").scrollHeight; }
+    };
+    return queue(async () => {
+      await loadModel(id, r => show(r.text));
+      const req = { messages: [{ role: "system", content: buildSystemPrompt() }, ...history], stream: true, max_tokens: 1500 };
+      if (id.startsWith("Qwen3")) req.extra_body = { enable_thinking: false };
+      let out = "";
+      for await (const chunk of await engine.chat.completions.create(req)) {
+        out += chunk.choices[0]?.delta?.content || "";
+        show(out.replace(/<think>[\s\S]*?(<\/think>|$)/g, ""));
+      }
+      return out.replace(/<think>[\s\S]*?<\/think>/g, "").trim() || "No response.";
+    });
+  };
+
+  // new tabs open the start screen instead of copying the last AI
+  const fresh = id => { const old = $(id), n = old.cloneNode(true); old.replaceWith(n); return n; };
+  fresh("tabAdd").addEventListener("click", () => { toggleHistory(false); newTab(); });
+  fresh("clearAll").addEventListener("click", async () => {
+    if (!confirm("Delete ALL local data, including API keys and downloaded models?")) return;
+    try { for (const k of await caches.keys()) if (k.startsWith("webllm/")) await caches.delete(k); } catch { }
+    store.removeItem(STORE_KEY); store.removeItem(LIST_KEY); location.reload();
+  });
+
+  closeKeyOverlay(); renderAll();
+})();
+</script>
 </body>
 
 </html>
