@@ -1043,8 +1043,6 @@
         <div style="font-size:16px;font-weight:700;letter-spacing:-0.3px;" data-nm></div>
       </div>
       <h2 id="keyTitle">Add your AI API key</h2>
-      <p><span data-nm></span> works with the AI provider of your choice. Your key is stored only in your browser.</p>
-      <div class="field-hint" style="margin-top:14px;">Choose your AI for a step-by-step guide. Already have a key? Just paste it below and the provider is detected for you.</div>
       <div id="tutorial"></div>
       <div class="modal-sep"></div>
       <div class="field" style="margin-bottom:6px"><label>API key</label></div>
@@ -2599,11 +2597,71 @@
 /* Add-on: on-device models + start screen. Load AFTER the app's main <script>. */
 (() => {
   const WEBLLM_URL = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/+esm";
-  const MODELS = [ // id, label, note (sizes approximate)
-    ["Qwen3-0.6B-q4f16_1-MLC", "Qwen3 0.6B", "400 MB · Low"],
-    ["Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5 1.5B", "1 GB · Medium"],
-    ["Llama-3.2-1B-Instruct-q4f16_1-MLC", "Llama 3.2 1B", "700 MB · Low"],
-    ["Qwen3-4B-q4f16_1-MLC", "Qwen3 4B", "2.3 GB · High"]
+  const MODELS = [ // id, name, GPU memory needed | level
+    ["SmolLM2-360M-Instruct-q4f16_1-MLC", "SmolLM2 360M Instruct", "376 MB | Low"],
+    ["TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC", "TinyLlama 1.1B Chat v1.0", "697 MB | Low"],
+    ["TinyLlama-1.1B-Chat-v0.4-q4f16_1-MLC", "TinyLlama 1.1B Chat v0.4", "697 MB | Low"],
+    ["gemma3-1b-it-q4f16_1-MLC", "gemma3 1b it", "711 MB | Low"],
+    ["Llama-3.2-1B-Instruct-q4f16_1-MLC", "Llama 3.2 1B Instruct", "879 MB | Low"],
+    ["Qwen2.5-0.5B-Instruct-q4f16_1-MLC", "Qwen2.5 0.5B Instruct", "945 MB | Low"],
+    ["Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC", "Qwen2.5 Coder 0.5B Instruct", "945 MB | Low"],
+    ["Qwen2-0.5B-Instruct-q4f16_1-MLC", "Qwen2 0.5B Instruct", "945 MB | Low"],
+    ["phi-1_5-q4f16_1-MLC", "phi 1_5", "1.2 GB | Low"],
+    ["Qwen3-0.6B-q4f16_1-MLC", "Qwen3 0.6B", "1.4 GB | Low"],
+    ["gemma-2b-it-q4f16_1-MLC", "gemma 2b it", "1.4 GB | Low"],
+    ["Qwen3.5-0.8B-q4f16_1-MLC", "Qwen3.5 0.8B", "1.6 GB | Low"],
+    ["DeepSeek-R1-Distill-Qwen-1.5B-q4f16_1-MLC", "DeepSeek R1 Distill Qwen 1.5B", "1.6 GB | Low"],
+    ["Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5 1.5B Instruct", "1.6 GB | Low"],
+    ["Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5 Coder 1.5B Instruct", "1.6 GB | Low"],
+    ["Qwen2.5-Math-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5 Math 1.5B Instruct", "1.6 GB | Low"],
+    ["Qwen2-1.5B-Instruct-q4f16_1-MLC", "Qwen2 1.5B Instruct", "1.6 GB | Low"],
+    ["Qwen2-Math-1.5B-Instruct-q4f16_1-MLC", "Qwen2 Math 1.5B Instruct", "1.6 GB | Low"],
+    ["SmolLM2-1.7B-Instruct-q4f16_1-MLC", "SmolLM2 1.7B Instruct", "1.7 GB | Low"],
+    ["OLMo-2-0425-1B-Instruct-q4f16_1-MLC", "OLMo 2 0425 1B Instruct", "1.7 GB | Low"],
+    ["gemma-2-2b-it-q4f16_1-MLC", "gemma 2 2b it", "1.9 GB | Low"],
+    ["gemma-2-2b-jpn-it-q4f16_1-MLC", "gemma 2 2b jpn it", "1.9 GB | Low"],
+    ["Qwen3-1.7B-q4f16_1-MLC", "Qwen3 1.7B", "2.0 GB | Medium"],
+    ["stablelm-2-zephyr-1_6b-q4f16_1-MLC", "stablelm 2 zephyr 1_6b", "2.0 GB | Medium"],
+    ["Qwen3.5-2B-q4f16_1-MLC", "Qwen3.5 2B", "2.2 GB | Medium"],
+    ["Llama-3.2-3B-Instruct-q4f16_1-MLC", "Llama 3.2 3B Instruct", "2.2 GB | Medium"],
+    ["Hermes-3-Llama-3.2-3B-q4f16_1-MLC", "Hermes 3 Llama 3.2 3B", "2.2 GB | Medium"],
+    ["Qwen2.5-3B-Instruct-q4f16_1-MLC", "Qwen2.5 3B Instruct", "2.4 GB | Medium"],
+    ["Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC", "Qwen2.5 Coder 3B Instruct", "2.4 GB | Medium"],
+    ["Ministral-3-3B-Base-2512-q4f16_1-MLC", "Ministral 3 3B Base 2512", "2.8 GB | Medium"],
+    ["Ministral-3-3B-Reasoning-2512-q4f16_1-MLC", "Ministral 3 3B Reasoning 2512", "2.8 GB | Medium"],
+    ["Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC", "Ministral 3 3B Instruct 2512 BF16", "2.8 GB | Medium"],
+    ["RedPajama-INCITE-Chat-3B-v1-q4f16_1-MLC", "RedPajama INCITE Chat 3B v1", "2.9 GB | Medium"],
+    ["phi-2-q4f16_1-MLC", "phi 2", "3.0 GB | Medium"],
+    ["Qwen3-4B-q4f16_1-MLC", "Qwen3 4B", "3.4 GB | Medium"],
+    ["Phi-4-mini-instruct-q4f16_1-MLC", "Phi 4 mini instruct", "3.4 GB | Medium"],
+    ["Phi-3.5-mini-instruct-q4f16_1-MLC", "Phi 3.5 mini instruct", "3.6 GB | Medium"],
+    ["Phi-3-mini-4k-instruct-q4f16_1-MLC", "Phi 3 mini 4k instruct", "3.6 GB | Medium"],
+    ["Qwen3.5-4B-q4f16_1-MLC", "Qwen3.5 4B", "3.8 GB | Medium"],
+    ["Hermes-2-Pro-Mistral-7B-q4f16_1-MLC", "Hermes 2 Pro Mistral 7B", "3.9 GB | Medium"],
+    ["Mistral-7B-Instruct-v0.3-q4f16_1-MLC", "Mistral 7B Instruct v0.3", "4.5 GB | Medium"],
+    ["Mistral-7B-Instruct-v0.2-q4f16_1-MLC", "Mistral 7B Instruct v0.2", "4.5 GB | Medium"],
+    ["OpenHermes-2.5-Mistral-7B-q4f16_1-MLC", "OpenHermes 2.5 Mistral 7B", "4.5 GB | Medium"],
+    ["NeuralHermes-2.5-Mistral-7B-q4f16_1-MLC", "NeuralHermes 2.5 Mistral 7B", "4.5 GB | Medium"],
+    ["WizardMath-7B-V1.1-q4f16_1-MLC", "WizardMath 7B V1.1", "4.5 GB | Medium"],
+    ["Hermes-3-Llama-3.1-8B-q4f16_1-MLC", "Hermes 3 Llama 3.1 8B", "4.8 GB | Medium"],
+    ["Hermes-2-Theta-Llama-3-8B-q4f16_1-MLC", "Hermes 2 Theta Llama 3 8B", "4.9 GB | Medium"],
+    ["Hermes-2-Pro-Llama-3-8B-q4f16_1-MLC", "Hermes 2 Pro Llama 3 8B", "4.9 GB | Medium"],
+    ["Llama-3.1-8B-Instruct-q4f16_1-MLC", "Llama 3.1 8B Instruct", "4.9 GB | High"],
+    ["DeepSeek-R1-Distill-Llama-8B-q4f16_1-MLC", "DeepSeek R1 Distill Llama 8B", "4.9 GB | High"],
+    ["Llama-3-8B-Instruct-q4f16_1-MLC", "Llama 3 8B Instruct", "4.9 GB | High"],
+    ["DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC", "DeepSeek R1 Distill Qwen 7B", "5.0 GB | High"],
+    ["Qwen2.5-7B-Instruct-q4f16_1-MLC", "Qwen2.5 7B Instruct", "5.0 GB | High"],
+    ["Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC", "Qwen2.5 Coder 7B Instruct", "5.0 GB | High"],
+    ["Qwen2-7B-Instruct-q4f16_1-MLC", "Qwen2 7B Instruct", "5.0 GB | High"],
+    ["Qwen2-Math-7B-Instruct-q4f16_1-MLC", "Qwen2 Math 7B Instruct", "5.0 GB | High"],
+    ["Qwen3-8B-q4f16_1-MLC", "Qwen3 8B", "5.6 GB | High"],
+    ["gemma-2-9b-it-q4f16_1-MLC", "gemma 2 9b it", "6.3 GB | High"],
+    ["Qwen3.5-9B-q4f16_1-MLC", "Qwen3.5 9B", "6.3 GB | High"],
+    ["OLMo-2-1124-7B-Instruct-q4f16_1-MLC", "OLMo 2 1124 7B Instruct", "6.3 GB | High"],
+    ["Llama-2-7b-chat-hf-q4f16_1-MLC", "Llama 2 7b chat hf", "6.6 GB | High"],
+    ["Llama-2-13b-chat-hf-q4f16_1-MLC", "Llama 2 13b chat hf", "11.5 GB | High"],
+    ["Llama-3.1-70B-Instruct-q3f16_1-MLC", "Llama 3.1 70B Instruct", "30.4 GB | High"],
+    ["Llama-3-70B-Instruct-q3f16_1-MLC", "Llama 3 70B Instruct", "30.4 GB | High"]
   ];
   const LIST_KEY = "vai-local-models";
   let have = [];
@@ -2687,7 +2745,7 @@
       <h4>On this device</h4>` +
       MODELS.map(([id, name, note]) => {
         const got = have.includes(id), j = job && job.id === id ? job : null;
-        return `<div class="m-row"><div class="m-info">${name} · ${note}${j ? `<small>${esc(j.text)}</small>` : ""}${j ? `<progress value="${j.pct}"></progress>` : ""}</div>
+        return `<div class="m-row"><div class="m-info">${name} | ${note}${j ? `<small>${esc(j.text)}</small>` : ""}${j ? `<progress value="${j.pct}"></progress>` : ""}</div>
         ${got && !j ? `<button class="btn btn-ghost" data-rmm="${id}">Remove</button>` : ""}
         <button class="btn ${got ? "btn-primary" : "btn-ghost"}" data-get="${id}" ${job ? "disabled" : ""}>${j ? "Loading" : got ? "Use" : "Download"}</button></div>`;
       }).join("") +
@@ -2746,6 +2804,151 @@
   });
 
   closeKeyOverlay(); renderAll();
+})();
+</script>
+<script id="model-layout">
+(() => {
+  const home = document.querySelector(".home"), modal = document.querySelector("#keyOverlay .modal");
+  if (!home || !modal) return;
+  const css = document.createElement("style");
+  css.textContent = `.split{display:flex;gap:24px;align-items:flex-start;justify-content:center;width:100%;max-width:980px}
+  .split .home{flex:1;min-width:0}
+  .split .modal{flex:0 0 400px;max-width:100%;max-height:none;animation:none;box-shadow:none;padding:18px}
+  .split .modal[hidden],#keySkip,.home [data-paste]{display:none}
+  .m-scroll{max-height:50vh;overflow-y:auto;padding-right:6px}
+  .m-search{width:100%;padding:9px 12px;margin:12px 0 8px;font:inherit;color:var(--text);background:var(--bg-2);border:1px solid var(--border-2);border-radius:9px}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:6px 4px}
+  .bar{flex:1;height:10px;background:#3f3f46;transform:skewX(-20deg);overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#8b8b93,#fff);transition:width .3s}
+  :root[data-theme=light] .bar{background:#d4d4d8}:root[data-theme=light] .bar i{background:#000}
+  .bar-row b{min-width:40px;text-align:right;font-size:12px}
+  #connect{max-width:720px;margin:0 auto 8px;font-size:12px;color:var(--text-2)}
+  @media(max-width:850px){.split{flex-direction:column;align-items:stretch}.split .modal{flex:none;width:100%}}`;
+  css.textContent += `.m-scroll{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .home .m-row{flex-direction:column;justify-content:space-between;aspect-ratio:1;padding:12px;border:1px solid var(--border-2);border-radius:14px;background:var(--bg-1);text-align:center}
+  .home .m-info{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
+  .m-info small.meta{color:#a1a1aa;font-size:12px;margin-top:4px}
+  .home .m-row [data-get]{width:100%;background:#fff;color:#000;border:1px solid #d4d4d8}
+  .home .m-row [data-rmm]{padding:2px 8px;font-size:11px}`;
+  css.textContent += `.chat-container .chat-empty{height:100%;min-height:0;overflow:hidden;padding:16px}
+  .split{height:100%;min-height:0;align-items:stretch}
+  .split .home{display:flex;flex-direction:column;min-height:0}
+  .split .home>*{flex-shrink:0}
+  .split .home>.m-scroll{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;align-content:start;grid-auto-rows:max-content}
+  .split .modal{overflow-y:auto;min-height:0}
+  .home .m-row{aspect-ratio:auto;min-height:210px;gap:8px}
+  .maker{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--text-2);margin-bottom:8px}
+  .maker i{width:32px;height:32px;border-radius:9px;border:1px solid var(--border-2);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;color:var(--text)}
+  .m-info small.can{margin-top:6px;font-size:11px;line-height:1.4}
+  @media(max-width:850px){.split .home,.split .modal{flex:1 1 0;width:100%}}`;
+  css.textContent += `.split{flex:1 1 0;height:auto}
+  .split .home[style*="block"]{display:flex!important}`;
+  document.head.appendChild(css);
+  const make = (tag, cls) => { const e = document.createElement(tag); e.className = cls || ""; return e; };
+  const bar = p => {
+    const n = Math.round(Math.max(0, Math.min(1, p)) * 100), row = make("div", "bar-row");
+    row.innerHTML = `<div class="bar"><i style="width:${n}%"></i></div><b>${n}%</b>`;
+    return row;
+  };
+
+  const MAKERS = [[/qwen/i,"Alibaba"],[/deepseek/i,"DeepSeek"],[/hermes/i,"Nous Research"],[/wizard/i,"WizardLM"],[/tinyllama/i,"TinyLlama project"],[/redpajama/i,"Together AI"],[/llama/i,"Meta"],[/gemma/i,"Google"],[/phi/i,"Microsoft"],[/smollm/i,"Hugging Face"],[/mistral|ministral/i,"Mistral AI"],[/olmo/i,"Ai2"],[/stablelm/i,"Stability AI"]];
+  const SKILLS = [[/coder/i,"Writes, explains and fixes code"],[/math/i,"Works through math problems"],[/r1|reasoning/i,"Step-by-step reasoning"],[/-base/i,"Continues text; not tuned for chat"],[/jpn/i,"Chat in Japanese and English"],[/hermes/i,"Chat, instructions and role-play"],[/135m|360m|0\.5b|0\.6b|0\.8b|tinyllama|1b/i,"Simple chat and short rewrites"],[/1\.[567]b|2b/i,"Everyday questions and short summaries"],[/./,"Chat, writing, summaries and basic code help"]];
+
+  // key panel beside the model list, no popup
+  const split = make("div", "split");
+  home.before(split); split.append(home, modal);
+  let addingFor = null;
+  const sync = () => {
+    const locked = !ready(curConn()) && !activeConvo()?.msgs.length;
+    $("composer").style.display = document.querySelector(".footer-note").style.display = locked ? "none" : "";
+    modal.hidden = home.style.display === "none" && addingFor !== state.activeId;
+  };
+  const baseRender = renderMessages;
+  renderMessages = () => { baseRender(); sync(); };
+  openKeyOverlay = () => {
+    if (activeConvo().msgs.length) newTab();
+    addingFor = state.activeId;
+    blockLoad("key", blankConn()); renderTutorial(); sync();
+    $("key-key").focus();
+  };
+
+  // search + download progress
+  const search = make("input", "m-search"), none = make("small");
+  search.type = "search"; search.placeholder = "Search models"; search.setAttribute("aria-label", "Search models");
+  none.textContent = "No models match your search.";
+  let typing = false, top = 0, start = 0, first = 0, last = 1;
+  document.addEventListener("pointerdown", e => { typing = e.target === search; });
+  document.addEventListener("keydown", e => { if (e.key === "Tab") typing = false; });
+  search.addEventListener("focus", () => { typing = true; });
+  const filter = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    home.querySelectorAll(".m-row").forEach(row => {
+      const text = row.querySelector(".m-info").textContent.toLowerCase();
+      const hit = words.every(w => text.includes(w));
+      row.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    });
+    none.hidden = shown > 0;
+  };
+  search.addEventListener("input", filter);
+  const arrange = () => {
+    const rows = [...home.querySelectorAll(":scope > .m-row")];
+    if (!rows.length) return;
+    const list = make("div", "m-scroll");
+    rows[0].before(search, list, none);
+    list.append(...rows);
+    list.querySelectorAll(".m-info").forEach(info => {
+      const [name, ...meta] = info.firstChild.textContent.split(/[|·]/).map(x => x.trim());
+      const title = make("strong"), sub = make("small", "meta");
+      title.textContent = name; sub.textContent = meta.join(" · ");
+      info.firstChild.replaceWith(title, sub);
+      const id = name.replace(/ /g, "-");
+      const company = (MAKERS.find(m => m[0].test(id)) || [0, "Other"])[1];
+      const maker = make("span", "maker"), letter = make("i"), can = make("small", "can");
+      letter.textContent = company[0]; maker.append(letter, company);
+      can.textContent = SKILLS.find(k => k[0].test(id))[1];
+      title.before(maker); sub.after(can);
+    });
+    const pr = list.querySelector("progress");
+    if (pr) {
+      const p = Number(pr.value), now = Date.now();
+      if (p < last || !start) { start = now; first = p; }
+      last = p;
+      const left = p > first ? (now - start) / 1000 * (1 - p) / (p - first) : 0;
+      const eta = make("small");
+      eta.textContent = !left ? "Estimating time left…" : left < 60 ? `About ${Math.ceil(left)} s left in this step` : `About ${Math.ceil(left / 60)} min left in this step`;
+      pr.replaceWith(bar(p), eta);
+    }
+    filter();
+    list.scrollTop = top;
+    list.addEventListener("scroll", () => { top = list.scrollTop; });
+    if (typing) search.focus();
+  };
+  new MutationObserver(arrange).observe(home, { childList: true });
+
+  // API key connection progress (estimated: providers report no percentage)
+  const box = make("div"); box.id = "connect"; box.hidden = true;
+  document.querySelector(".composer-wrap").prepend(box);
+  let verified = false, timer, hide;
+  const baseFetch = fetchModels, baseAuto = autoConfigure;
+  fetchModels = async (p, k) => { const r = await baseFetch(p, k); verified = !!(r && r.length); return r; };
+  autoConfigure = async convo => {
+    const p = providerOf(convo.conn);
+    if (!p || p.id === "local") return baseAuto(convo);
+    clearInterval(timer); clearTimeout(hide); verified = false; box.hidden = false;
+    const t0 = Date.now();
+    const show = (v, text) => { box.textContent = text; box.append(bar(v)); };
+    const tick = () => { const s = (Date.now() - t0) / 1000; show(0.9 * (1 - Math.exp(-s / 1.5)), s < 5 ? "Connecting, usually a few seconds (estimate)" : "Still connecting…"); };
+    tick(); timer = setInterval(tick, 200);
+    try { await baseAuto(convo); }
+    finally {
+      clearInterval(timer);
+      show(verified ? 1 : 0, verified ? "Connected" : "Key saved, but it couldn't be checked. Send a message to test it.");
+      hide = setTimeout(() => { box.hidden = true; }, verified ? 2000 : 8000);
+    }
+  };
+  addingFor = null; arrange(); sync();
 })();
 </script>
 </body>
